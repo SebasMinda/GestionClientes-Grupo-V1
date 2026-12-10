@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f1f5f9; color: #172b40; font: 15px/1.5 Arial, sans-serif; }
+main { max-width: 1080px; margin: 32px auto; padding: 0 18px; }
+header { margin-bottom: 24px; }
+h1 { font-size: 32px; margin: 4px 0; }
+h2 { font-size: 19px; margin: 0 0 14px; }
+p { margin: 8px 0; }
+.eyebrow { font-size: 12px; letter-spacing: 1px; color: #42617c; font-weight: bold; }
+section { background: white; border: 1px solid #dce4ec; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+label { display: block; font-weight: bold; margin-bottom: 5px; }
+input, button { font: inherit; padding: 9px 12px; border-radius: 6px; }
+input { border: 1px solid #9baebf; min-width: 0; max-width: 100%; }
+button { background: #155b85; color: white; border: 1px solid #155b85; cursor: pointer; }
+button:hover { background: #104568; }
+button.secundario { background: white; color: #155b85; }
+fieldset { padding: 0; border: 0; margin: 0; display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
+fieldset:disabled { opacity: .5; }
+fieldset:disabled button { cursor: not-allowed; }
+.controles { display: flex; flex-wrap: wrap; gap: 8px; }
+.consulta input { width: 145px; }
+#estado, #resultado { color: #42617c; }
+details { color: #86470a; margin-top: 12px; }
+summary { cursor: pointer; }
+#errores { max-height: 180px; overflow: auto; }
+.tabla { overflow: auto; max-height: 480px; }
+table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #e4ebf1; }
+th { background: #eaf1f7; position: sticky; top: 0; }
+tr:nth-child(even) { background: #f8fafc; }
