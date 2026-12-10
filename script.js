@@ -86,8 +86,8 @@ class GestorClientes {
         return this.clientes.filter(cliente => cliente.ciudad.toLowerCase() === ciudad.trim().toLowerCase());
     }
 
-    ordenarPorEdad() {
-        return [...this.clientes].sort((a, b) => a.edad - b.edad);
+    ordenarPorEdad(ascendente = true) {
+        return [...this.clientes].sort((a, b) => ascendente ? a.edad - b.edad : b.edad - a.edad);
     }
 
     listarTodos() {
@@ -99,6 +99,7 @@ class GestorClientes {
 class Interfaz {
     constructor(gestor) {
         this.gestor = gestor;
+        this.edadAscendente = true;
         document.getElementById('archivo').onchange = e => this.cargarArchivo(e.target.files[0]);
         document.getElementById('buscar').onclick = () => this.buscar();
         document.getElementById('filtrar').onclick = () => this.filtrar();
@@ -112,6 +113,8 @@ class Interfaz {
         const consultas = document.getElementById('consultas');
         const selector = document.getElementById('archivo');
         consultas.disabled = true;
+        this.edadAscendente = true;
+        document.getElementById('ordenar').textContent = 'Ordenar por edad ↑';
         selector.disabled = true;
         this.gestor.clientes = [];
         this.gestor.errores = [];
@@ -144,7 +147,9 @@ class Interfaz {
     }
 
     ordenar() {
-        this.mostrarClientes(this.gestor.ordenarPorEdad());
+        this.mostrarClientes(this.gestor.ordenarPorEdad(this.edadAscendente));
+        this.edadAscendente = !this.edadAscendente;
+        document.getElementById('ordenar').textContent = this.edadAscendente ? 'Ordenar por edad ↑' : 'Ordenar por edad ↓';
     }
 
     mostrarClientes(clientes) {
