@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de clientes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><p class="eyebrow">MODELADO DE SOFTWARE · GRUPO V1</p><h1>Gestión de clientes</h1><p>Consulta los datos de un archivo CSV local.</p></header>
+    <section>
+      <h2>1. Cargar archivo</h2>
+      <label for="archivo">Selecciona clientes.csv</label>
+      <input id="archivo" type="file" accept=".csv,text/csv">
+      <p id="estado" role="status">No se ha cargado ningún archivo.</p>
+      <details id="detalle" hidden><summary>Ver registros inválidos</summary><ul id="errores"></ul></details>
+    </section>
+    <section>
+      <h2>2. Consultar clientes</h2>
+      <fieldset id="consultas" disabled>
+        <div class="consulta"><label for="id">Identificación</label><div class="controles"><input id="id" type="number" min="1" step="1" placeholder="Ej. 1215"><button id="buscar">Buscar ID</button></div></div>
+        <div class="consulta"><label for="ciudad">Ciudad</label><div class="controles"><input id="ciudad" type="text" placeholder="Ej. Quito"><button id="filtrar">Filtrar ciudad</button></div></div>
+        <div class="controles acciones"><button id="ordenar">Ordenar por edad ↑</button><button id="todos" class="secundario">Mostrar todos</button></div>
+      </fieldset>
+    </section>
+    <section><h2>3. Resultados</h2><p id="resultado" role="status">0 clientes</p>
+      <div class="tabla"><table><thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Ciudad</th><th>Edad</th></tr></thead><tbody id="filas"></tbody></table></div>
+    </section>
+  </main>
+</body>
+</html>
