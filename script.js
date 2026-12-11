@@ -1,186 +1,179 @@
-// Modelo: representa un cliente válido.
-class Cliente {
-    constructor(id, nombre, email, ciudad, edad) {
-        this.id = id;
-        this.nombre = nombre;
-        this.email = email;
-        this.ciudad = ciudad;
-        this.edad = edad;
+"use strict";
+
+function separarRegistro(linea, separador) {
+  const campos = [];
+  let campo = "", estado = "inicio";
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (estado === "comillas") {
+      if (c === '"') {
+        if (linea[i + 1] === '"') { campo += '"'; i++; }
+        else estado = "cerrado";
+      } else campo += c;
+    } else if (c === separador) {
+      campos.push(campo.trim());
+      campo = "";
+      estado = "inicio";
+    } else if (estado === "cerrado") {
+      if (!/\s/.test(c)) return null;
+    } else if (c === '"') {
+      if (campo.trim() !== "") return null;
+      campo = "";
+      estado = "comillas";
+    } else {
+      campo += c;
+      if (!/\s/.test(c)) estado = "texto";
     }
+  }
+  if (estado === "comillas") return null;
+  campos.push(campo.trim());
+  return campos;
 }
 
-// Gestiona los datos en memoria y las consultas.
-class GestorClientes {
-    constructor() {
-        this.clientes = [];
-        this.errores = [];
-    }
-
-    // Lee una línea CSV, incluyendo campos entre comillas y comillas dobles.
-    separarCampos(linea) {
-        const campos = [];
-        let campo = '', entreComillas = false, cerrada = false;
-        for (let i = 0; i < linea.length; i++) {
-            const c = linea[i];
-            if (entreComillas) {
-                if (c === '"' && linea[i + 1] === '"') { campo += '"'; i++; }
-                else if (c === '"') { entreComillas = false; cerrada = true; }
-                else { campo += c; }
-            } else if (c === ',') {
-                campos.push(campo.trim()); campo = ''; cerrada = false;
-            } else if (c === '"' && campo === '' && !cerrada) {
-                entreComillas = true;
-            } else if (c === '"' || (cerrada && c.trim() !== '')) {
-                throw new Error('Formato CSV incorrecto');
-            } else { campo += c; }
-        }
-        if (entreComillas) throw new Error('Comillas sin cerrar');
-        campos.push(campo.trim());
-        return campos;
-    }
-
-    cargarCSV(texto) {
-        this.clientes = [];
-        this.errores = [];
-        const lineas = texto.replace(/^\uFEFF/, '').split(/\r?\n/);
-        const cabecera = this.separarCampos(lineas[0]).map(c => c.toLowerCase());
-        const esquema = 'id,nombre,email,ciudad,edad';
-        if (cabecera.join(',') !== esquema && cabecera.join(',') !== esquema + ',extra') {
-            throw new Error('El encabezado debe ser id,nombre,email,ciudad,edad (extra opcional).');
-        }
-        const ids = new Set();
-        for (let i = 1; i < lineas.length; i++) {
-            if (!lineas[i].trim()) continue;
-            try {
-                const campos = this.separarCampos(lineas[i]);
-                const motivo = this.validarRegistro(campos, cabecera.length);
-                if (motivo) throw new Error(motivo);
-                const [id, nombre, email, ciudad, edad] = campos;
-                if (ids.has(Number(id))) throw new Error('ID duplicado');
-                const cliente = new Cliente(Number(id), nombre, email, ciudad, Number(edad));
-                this.clientes.push(cliente);
-                ids.add(cliente.id);
-            } catch (error) {
-                this.errores.push(`Línea ${i + 1}: ${error.message}`);
-            }
-        }
-    }
-
-    validarRegistro(campos, cantidad) {
-        if (campos.length !== cantidad) return 'Cantidad de campos incorrecta';
-        const [id, nombre, email, ciudad, edad, extra] = campos;
-        if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) <= 0) return 'ID inválido';
-        if (!nombre) return 'Nombre vacío';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Correo inválido';
-        if (!ciudad) return 'Ciudad vacía';
-        if (!/^\d+$/.test(edad) || Number(edad) > 120) return 'Edad inválida';
-        if (extra) return 'Dato adicional no permitido';
-        return '';
-    }
-
-    buscarPorId(id) {
-        return this.clientes.find(cliente => cliente.id === Number(id)) || null;
-    }
-
-    listarPorCiudad(ciudad) {
-        return this.clientes.filter(cliente => cliente.ciudad.toLowerCase() === ciudad.trim().toLowerCase());
-    }
-
-    ordenarPorEdad(ascendente = true) {
-        return [...this.clientes].sort((a, b) => ascendente ? a.edad - b.edad : b.edad - a.edad);
-    }
-
-    listarTodos() {
-        return this.clientes;
-    }
+function validarRegistro(campos) {
+  if (!campos || campos.length !== 5 || campos.some(c => !c)) return null;
+  const [id, nombre, email, ciudad, edad] = campos;
+  if (!/^\d+$/.test(id) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  if (!/^\d+$/.test(edad) || !Number.isSafeInteger(Number(edad))) return null;
+  return { id, nombre, email, ciudad, edad: Number(edad) };
 }
 
-// Interfaz: conecta los controles HTML con el gestor.
-class Interfaz {
-    constructor(gestor) {
-        this.gestor = gestor;
-        this.edadAscendente = true;
-        document.getElementById('archivo').onchange = e => this.cargarArchivo(e.target.files[0]);
-        document.getElementById('buscar').onclick = () => this.buscar();
-        document.getElementById('filtrar').onclick = () => this.filtrar();
-        document.getElementById('ordenar').onclick = () => this.ordenar();
-        document.getElementById('todos').onclick = () => this.mostrarClientes(this.gestor.listarTodos());
-    }
-
-    async cargarArchivo(archivo) {
-        if (!archivo) return;
-        const estado = document.getElementById('estado');
-        const consultas = document.getElementById('consultas');
-        const selector = document.getElementById('archivo');
-        consultas.disabled = true;
-        this.edadAscendente = true;
-        document.getElementById('ordenar').textContent = 'Ordenar por edad ↑';
-        selector.disabled = true;
-        this.gestor.clientes = [];
-        this.gestor.errores = [];
-        this.mostrarClientes([]);
-        this.mostrarErrores();
-        estado.textContent = 'Cargando archivo...';
-        try {
-            const texto = await archivo.text();
-            this.gestor.cargarCSV(texto);
-            estado.textContent = `${this.gestor.clientes.length} válidos · ${this.gestor.errores.length} inválidos · ${this.gestor.clientes.length + this.gestor.errores.length} registros procesados`;
-            this.mostrarClientes(this.gestor.listarTodos());
-            this.mostrarErrores();
-            consultas.disabled = false;
-        } catch (error) {
-            estado.textContent = 'No se pudo cargar el archivo: ' + error.message;
-        } finally {
-            selector.disabled = false;
-        }
-    }
-
-    buscar() {
-        const id = document.getElementById('id').value;
-        const cliente = this.gestor.buscarPorId(id);
-        this.mostrarClientes(cliente ? [cliente] : []);
-    }
-
-    filtrar() {
-        const ciudad = document.getElementById('ciudad').value;
-        this.mostrarClientes(this.gestor.listarPorCiudad(ciudad));
-    }
-
-    ordenar() {
-        this.mostrarClientes(this.gestor.ordenarPorEdad(this.edadAscendente));
-        this.edadAscendente = !this.edadAscendente;
-        document.getElementById('ordenar').textContent = this.edadAscendente ? 'Ordenar por edad ↑' : 'Ordenar por edad ↓';
-    }
-
-    mostrarClientes(clientes) {
-        const filas = document.getElementById('filas');
-        filas.replaceChildren();
-        const fragmento = document.createDocumentFragment();
-        for (const cliente of clientes) {
-            const fila = document.createElement('tr');
-            for (const dato of [cliente.id, cliente.nombre, cliente.email, cliente.ciudad, cliente.edad]) {
-                const celda = document.createElement('td');
-                celda.textContent = dato;
-                fila.appendChild(celda);
-            }
-            fragmento.appendChild(fila);
-        }
-        filas.appendChild(fragmento);
-        document.getElementById('resultado').textContent = `${clientes.length} clientes${clientes.length ? '' : ' · Sin resultados'}`;
-    }
-
-    mostrarErrores() {
-        const lista = document.getElementById('errores');
-        lista.replaceChildren();
-        for (const error of this.gestor.errores) {
-            const elemento = document.createElement('li');
-            elemento.textContent = error;
-            lista.appendChild(elemento);
-        }
-        document.getElementById('detalle').hidden = this.gestor.errores.length === 0;
-    }
+function leerYValidar(texto) {
+  const lineas = texto.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).filter(l => l.trim() !== "");
+  if (!lineas.length) throw new Error("El archivo está vacío.");
+  const esperado = "id,nombre,email,ciudad,edad";
+  const separador = [",", ";"].find(s => {
+    const encabezado = separarRegistro(lineas[0], s);
+    return encabezado && encabezado.map(c => c.toLowerCase()).join(",") === esperado;
+  });
+  if (!separador) throw new Error("Encabezado incorrecto. Se requiere: " + esperado);
+  const registros = [];
+  let invalidos = 0;
+  for (const linea of lineas.slice(1)) {
+    const cliente = validarRegistro(separarRegistro(linea, separador));
+    if (cliente) registros.push(cliente);
+    else invalidos++;
+  }
+  return { registros, invalidos };
 }
 
-// Permite ejecutar pruebas de la lógica con Node.js, sin afectar el navegador.
-if (typeof module !== 'undefined') module.exports = { Cliente, GestorClientes };
-if (typeof document !== 'undefined') new Interfaz(new GestorClientes());
+function buscarPorId(registros, id) {
+  return registros.find(c => c.id === id) || null;
+}
+
+function filtrarPorCiudad(registros, ciudad) {
+  return registros.filter(c => c.ciudad.toLocaleLowerCase("es") === ciudad.trim().toLocaleLowerCase("es"));
+}
+
+function ordenarPorEdad(registros, ascendente) {
+  return [...registros].sort((a, b) => ascendente ? a.edad - b.edad : b.edad - a.edad);
+}
+
+function iniciarAplicacion() {
+  // Colección de clientes: datos temporales en memoria.
+  let clientes = [];
+  let ascendente = true;
+  let solicitud = 0;
+  const $ = id => document.getElementById(id);
+  function cargarValidos(registros) {
+    clientes = registros;
+    return clientes.length;
+  }
+  function mostrarEstadoCarga(mensaje, clase = "") {
+    $("estadoCarga").textContent = mensaje;
+    $("estadoCarga").className = clase;
+  }
+  function mostrarResultado(registros, mensaje = "", error = false) {
+    const tabla = $("resultados");
+    tabla.replaceChildren();
+    const filas = document.createDocumentFragment();
+    for (const cliente of registros) {
+      const fila = document.createElement("tr");
+      for (const campo of ["id", "nombre", "email", "ciudad", "edad"]) {
+        const celda = document.createElement("td");
+        celda.textContent = cliente[campo];
+        fila.appendChild(celda);
+      }
+      filas.appendChild(fila);
+    }
+    tabla.appendChild(filas);
+    $("cantidad").textContent = registros.length + (registros.length === 1 ? " cliente" : " clientes");
+    $("estadoConsulta").textContent = mensaje;
+    $("estadoConsulta").className = error ? "error" : "";
+  }
+  async function seleccionarArchivo(archivo) {
+    const actual = ++solicitud;
+    cargarValidos([]);
+    ascendente = true;
+    $("ordenEdad").textContent = "Ordenar por edad ↑";
+    $("consultas").disabled = true;
+    $("validos").textContent = "0";
+    $("invalidos").textContent = "0";
+    $("idCliente").value = "";
+    $("ciudad").value = "";
+    mostrarResultado([]);
+    if (!archivo) {
+      mostrarEstadoCarga("Seleccione un archivo para comenzar.");
+      return;
+    }
+    mostrarEstadoCarga("Leyendo archivo...");
+    try {
+      const resultado = leerYValidar(await archivo.text());
+      if (actual !== solicitud) return;
+      const cantidad = cargarValidos(resultado.registros);
+      $("validos").textContent = cantidad;
+      $("invalidos").textContent = resultado.invalidos;
+      if (!cantidad) {
+        mostrarEstadoCarga("No existen registros válidos en el archivo.", "error");
+        return;
+      }
+      $("consultas").disabled = false;
+      mostrarEstadoCarga("Archivo cargado correctamente: " + archivo.name, "exito");
+      mostrarResultado(clientes);
+    } catch (error) {
+      if (actual !== solicitud) return;
+      mostrarEstadoCarga("No se pudo cargar el archivo. " + (error.message || ""), "error");
+    }
+  }
+  // Gestor de consultas: valida el criterio y ejecuta la operación.
+  function ejecutarConsulta(tipo, criterio) {
+    if (!clientes.length) return;
+    if (tipo === "id") {
+      if (!/^\d+$/.test(criterio)) {
+        mostrarResultado([], "Ingrese un ID numérico válido.", true);
+        return;
+      }
+      const cliente = buscarPorId(clientes, criterio);
+      mostrarResultado(cliente ? [cliente] : [], cliente ? "Cliente encontrado." : "No se encontró un cliente con ese ID.");
+    } else if (tipo === "ciudad") {
+      if (!criterio) {
+        mostrarResultado([], "Ingrese una ciudad.", true);
+        return;
+      }
+      const resultado = filtrarPorCiudad(clientes, criterio);
+      mostrarResultado(resultado, resultado.length ? "Clientes de " + criterio + "." : "No existen clientes en esa ciudad.");
+    } else if (tipo === "edad") {
+      const resultado = ordenarPorEdad(clientes, ascendente);
+      mostrarResultado(resultado, ascendente ? "Orden: menor a mayor edad." : "Orden: mayor a menor edad.");
+      ascendente = !ascendente;
+      $("ordenEdad").textContent = ascendente ? "Ordenar por edad ↑" : "Ordenar por edad ↓";
+    } else if (tipo === "todos") {
+      ascendente = true;
+      $("ordenEdad").textContent = "Ordenar por edad ↑";
+      mostrarResultado(clientes, "Mostrando todos los clientes.");
+    }
+  }
+  $("archivo").addEventListener("change", e => seleccionarArchivo(e.target.files[0]));
+  $("formId").addEventListener("submit", e => {
+    e.preventDefault();
+    ejecutarConsulta("id", $("idCliente").value.trim());
+  });
+  $("formCiudad").addEventListener("submit", e => {
+    e.preventDefault();
+    ejecutarConsulta("ciudad", $("ciudad").value.trim());
+  });
+  $("ordenEdad").addEventListener("click", () => ejecutarConsulta("edad"));
+  $("verTodos").addEventListener("click", () => ejecutarConsulta("todos"));
+}
+
+iniciarAplicacion();

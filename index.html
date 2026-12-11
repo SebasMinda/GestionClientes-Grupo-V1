@@ -3,31 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gestión de clientes</title>
+  <title>Gestión de Clientes | Grupo V1</title>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
 <body>
   <main>
-    <header><p class="eyebrow">MODELADO DE SOFTWARE · GRUPO V1</p><h1>Gestión de clientes</h1><p>Consulta los datos de un archivo CSV local.</p></header>
+    <header>
+      <h1>Sistema de Gestión de Clientes</h1>
+      <p>Modelado de Software · Grupo V1</p>
+    </header>
+
     <section>
-      <h2>1. Cargar archivo</h2>
-      <label for="archivo">Selecciona clientes.csv</label>
-      <input id="archivo" type="file" accept=".csv,text/csv">
-      <p id="estado" role="status">No se ha cargado ningún archivo.</p>
-      <details id="detalle" hidden><summary>Ver registros inválidos</summary><ul id="errores"></ul></details>
+      <h2>1. Cargar archivo CSV</h2>
+      <label for="archivo">Seleccionar clientes.csv</label>
+      <input type="file" id="archivo" accept=".csv,text/csv">
+      <p id="estadoCarga" role="status">Seleccione un archivo para comenzar.</p>
+      <p class="ayuda">Formato: id, nombre, email, ciudad, edad.</p>
+      <div class="resumen">
+        <span>Registros válidos: <strong id="validos">0</strong></span>
+        <span>Registros inválidos: <strong id="invalidos">0</strong></span>
+      </div>
     </section>
+
     <section>
       <h2>2. Consultar clientes</h2>
       <fieldset id="consultas" disabled>
-        <div class="consulta"><label for="id">Identificación</label><div class="controles"><input id="id" type="number" min="1" step="1" placeholder="Ej. 1215"><button id="buscar">Buscar ID</button></div></div>
-        <div class="consulta"><label for="ciudad">Ciudad</label><div class="controles"><input id="ciudad" type="text" placeholder="Ej. Quito"><button id="filtrar">Filtrar ciudad</button></div></div>
-        <div class="controles acciones"><button id="ordenar">Ordenar por edad ↑</button><button id="todos" class="secundario">Mostrar todos</button></div>
+        <legend>Seleccione una operación</legend>
+        <form id="formId">
+          <label for="idCliente">Buscar por ID</label>
+          <div class="controles">
+            <input id="idCliente" type="text" inputmode="numeric" placeholder="Ej. 1001">
+            <button>Buscar</button>
+          </div>
+        </form>
+        <form id="formCiudad">
+          <label for="ciudad">Listar por ciudad</label>
+          <div class="controles">
+            <input id="ciudad" type="text" placeholder="Ej. Quito">
+            <button>Filtrar</button>
+          </div>
+        </form>
+        <div class="controles acciones">
+          <button type="button" id="ordenEdad">Ordenar por edad ↑</button>
+          <button type="button" id="verTodos" class="secundario">Mostrar todos</button>
+        </div>
       </fieldset>
+      <p id="estadoConsulta" role="status"></p>
     </section>
-    <section><h2>3. Resultados</h2><p id="resultado" role="status">0 clientes</p>
-      <div class="tabla"><table><thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Ciudad</th><th>Edad</th></tr></thead><tbody id="filas"></tbody></table></div>
+
+    <section>
+      <h2>3. Resultados</h2>
+      <p id="cantidad">0 clientes</p>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Email</th><th scope="col">Ciudad</th><th scope="col">Edad</th></tr>
+          </thead>
+          <tbody id="resultados"></tbody>
+        </table>
+      </div>
     </section>
+    <footer>Los datos se procesan localmente y no se guardan al cerrar o recargar la página.</footer>
   </main>
 </body>
 </html>
