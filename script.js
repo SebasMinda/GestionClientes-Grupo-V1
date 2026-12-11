@@ -44,13 +44,19 @@ function leerYValidar(texto) {
   const esperado = "id,nombre,email,ciudad,edad";
   const separador = [",", ";"].find(s => {
     const encabezado = separarRegistro(lineas[0], s);
-    return encabezado && encabezado.map(c => c.toLowerCase()).join(",") === esperado;
+    const nombres = encabezado && encabezado.map(c => c.toLowerCase()).join(",");
+    return nombres === esperado || nombres === esperado + ",extra";
   });
-  if (!separador) throw new Error("Encabezado incorrecto. Se requiere: " + esperado);
+  if (!separador) throw new Error("Encabezado incorrecto. Se requiere: " + esperado + " (extra opcional).");
+  const columnas = separarRegistro(lineas[0], separador).length;
   const registros = [];
   let invalidos = 0;
   for (const linea of lineas.slice(1)) {
-    const cliente = validarRegistro(separarRegistro(linea, separador));
+    const campos = separarRegistro(linea, separador);
+    // El CSV del aula incluye una columna extra vacía en las filas correctas.
+    const cliente = campos && campos.length === columnas &&
+      (columnas === 5 || campos[5] === "")
+      ? validarRegistro(campos.slice(0, 5)) : null;
     if (cliente) registros.push(cliente);
     else invalidos++;
   }
